@@ -1,0 +1,89 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "api-ingest"
+version = "0.1.0"
+description = "Pluggable third-party API ingestion and processing service."
+readme = "README.md"
+requires-python = ">=3.15"
+license = { text = "MIT" }
+dependencies = [
+    "fastapi>=0.168",
+    "uvicorn[standard]>=0.58",
+    "httpx>=0.29",
+    "pydantic>=2.14",
+    "pydantic-settings>=2.16",
+    "prometheus-client>=0.27",
+]
+
+[project.optional-dependencies]
+redis = ["redis>=8.2"]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2",
+    "pytest-asyncio>=1.5",
+    "pytest-cov>=7.1",
+    "respx>=0.23",
+    "asgi-lifespan>=2.1",
+    "ruff>=0.17",
+    "mypy>=2.5",
+    "redis>=8.2",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/api_ingest"]
+
+# --------------------------------------------------------------------------- #
+# Tooling
+# --------------------------------------------------------------------------- #
+[tool.ruff]
+line-length = 110
+target-version = "py315"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W",   # pycodestyle
+    "F",        # pyflakes
+    "I",        # isort
+    "B",        # bugbear
+    "UP",       # pyupgrade
+    "SIM",      # simplify
+    "ASYNC",    # async pitfalls (e.g. blocking calls in coroutines)
+    "S",        # bandit (security)
+    "RUF",
+]
+ignore = ["B008"]  # FastAPI's Depends()/Query() in defaults is idiomatic
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106"]  # asserts and dummy secrets are fine in tests
+
+[tool.mypy]
+python_version = "3.15"
+strict = true
+plugins = ["pydantic.mypy"]
+mypy_path = "src"
+packages = ["api_ingest"]
+
+[[tool.mypy.overrides]]
+module = ["redis.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+addopts = [
+    "--strict-markers",
+    "--cov=api_ingest",
+    "--cov-branch",
+    "--cov-report=term-missing",
+    "--cov-fail-under=90",
+]
+
+[tool.coverage.run]
+source = ["src/api_ingest"]
+omit = ["src/api_ingest/__main__.py"]
