@@ -1,0 +1,101 @@
+{
+ "topstories": [
+  50940325,
+  50936183,
+  50931799,
+  50942394
+ ],
+ "items": [
+  {
+   "by": "terramex",
+   "descendants": 308,
+   "id": 50940325,
+   "score": 1117,
+   "time": 1797532437,
+   "title": "Mistral 5 Nano and Flash",
+   "type": "story",
+   "url": "https://mistral.ai/news/mistral-5/"
+  },
+  {
+   "by": "laurex",
+   "descendants": 377,
+   "id": 50936183,
+   "score": 1368,
+   "text": "See also <a href=\"https:&#x2F;&#x2F;www.michaelgeist.ca&#x2F;2026&#x2F;12&#x2F;lawful-access-vs-cyber-security-how-bill-c-22-creates-the-data-target-the-governments-own-threat-assessment-warns-about&#x2F;\" rel=\"nofollow\">https:&#x2F;&#x2F;www.michaelgeist.ca&#x2F;2026&#x2F;12&#x2F;lawful-access-vs-cyber-s...</a><p>Related ongoing threads:<p><i>Tell HN: Canada just passed privacy-destroying Bill C-22, companies are leaving</i> - <a href=\"https:&#x2F;&#x2F;news.ycombinator.com&#x2F;item?id=50927980\">https:&#x2F;&#x2F;news.ycombinator.com&#x2F;item?id=50927980</a><p><i>Windscribe Is Leaving Canada</i> - <a href=\"https:&#x2F;&#x2F;news.ycombinator.com&#x2F;item?id=50926931\">https:&#x2F;&#x2F;news.ycombinator.com&#x2F;item?id=50926931</a>",
+   "time": 1797517492,
+   "title": "Bill C-22's passage is a generational mistake",
+   "type": "story",
+   "url": "https://openmedia.org/press/item/bill-c-22s-passage-is-a-generational-mistake"
+  },
+  {
+   "by": "nreece",
+   "descendants": 66,
+   "id": 50931799,
+   "score": 140,
+   "time": 1797489756,
+   "title": "Gmail \"Send as\" for third-party accounts is staying",
+   "type": "story",
+   "url": "https://support.google.com/mail/answer/17101213?hl=en"
+  },
+  {
+   "by": "mahmoudimus",
+   "descendants": 92,
+   "id": 50942394,
+   "score": 315,
+   "text": "<a href=\"https:&#x2F;&#x2F;cert.europa.eu&#x2F;publications&#x2F;security-advisories&#x2F;2026-029\" rel=\"nofollow\">https:&#x2F;&#x2F;cert.europa.eu&#x2F;publications&#x2F;security-advisories&#x2F;2026...</a>",
+   "time": 1797540295,
+   "title": "Keycloak authentication bypass/account takeover vulnerability",
+   "type": "story",
+   "url": "https://nvd.nist.gov/vuln/detail/cve-2026-127227"
+  }
+ ],
+ "user": {
+  "created": 1160418092,
+  "id": "pg",
+  "karma": 157316,
+  "submitted": [
+   39667625,
+   37278578,
+   37278345,
+   35172415
+  ]
+ },
+ "user_items": [
+  {
+   "by": "pg",
+   "id": 39667625,
+   "parent": 39662907,
+   "text": "In earlier drafts I wrote &quot;the existence of some set of best\nessays follows necessarily&quot; but it sounded so pedantic that it didn&#x27;t seem worth keeping just to protect myself from being a",
+   "time": 1710161831,
+   "type": "comment"
+  },
+  {
+   "by": "pg",
+   "id": 37278578,
+   "parent": 37278549,
+   "text": "It&#x27;s not available yet. And in any case if this is the future there should be multiple companies doing it, not just Apple.",
+   "time": 1693099782,
+   "type": "comment"
+  },
+  {
+   "by": "pg",
+   "descendants": 209,
+   "id": 37278345,
+   "score": 374,
+   "time": 1693097473,
+   "title": "If you're interested in eye-tracking, I'm interested in funding you",
+   "type": "story",
+   "url": "https://twitter.com/paulg/status/1695596853864321055"
+  },
+  {
+   "by": "pg",
+   "descendants": 32,
+   "id": 35172415,
+   "score": 142,
+   "time": 1678903876,
+   "title": "The Social Radars: Conversations with Startup Founders",
+   "type": "story",
+   "url": "https://www.thesocialradars.com"
+  }
+ ]
+}
