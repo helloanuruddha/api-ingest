@@ -88,10 +88,7 @@ async def _app_error_handler(request: Request, exc: Exception) -> JSONResponse:
 
 async def _validation_error_handler(request: Request, exc: Exception) -> JSONResponse:
     exc = cast(RequestValidationError, exc)
-    errors = [
-        {"loc": list(err.get("loc", ())), "msg": err.get("msg"), "type": err.get("type")}
-        for err in exc.errors()
-    ]
+    errors = [{"loc": list(err.get("loc", ())), "msg": err.get("msg"), "type": err.get("type")} for err in exc.errors()]
     return problem_response(
         status=422,
         code="invalid_parameters",

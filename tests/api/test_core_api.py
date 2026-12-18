@@ -8,13 +8,12 @@ from asgi_lifespan import LifespanManager
 from fastapi import FastAPI, Query
 
 from api_ingest.core.errors import PluginNotFoundError, UpstreamRateLimitedError
-from api_ingest.main import create_app
-from tests.conftest import make_settings
+from tests.conftest import build_app
 
 
 @pytest.fixture
 def app() -> FastAPI:
-    app = create_app(make_settings())
+    app = build_app()
 
     @app.get("/_test/boom")
     async def boom() -> None:
@@ -136,7 +135,7 @@ async def test_unhandled_exception_hides_details(client: httpx.AsyncClient) -> N
 
 
 async def test_docs_can_be_disabled() -> None:
-    app = create_app(make_settings(docs_enabled=False))
+    app = build_app(docs_enabled=False)
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
         assert (await client.get("/docs")).status_code == 404
         assert (await client.get("/openapi.json")).status_code == 404

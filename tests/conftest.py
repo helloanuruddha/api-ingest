@@ -10,6 +10,16 @@ from fastapi import FastAPI
 
 from api_ingest.core.config import Settings
 from api_ingest.main import create_app
+from tests.fakes import EchoSettings, make_registry
+
+
+def build_app(**overrides: Any) -> FastAPI:
+    """An app serving only the fake ``echo`` plugin, so tests never depend on real third parties."""
+    return create_app(
+        make_settings(**overrides),
+        registry=make_registry(),
+        plugin_settings={"echo": EchoSettings(_env_file=None)},  # type: ignore[call-arg]
+    )
 
 
 def make_settings(**overrides: Any) -> Settings:
@@ -26,14 +36,14 @@ def settings() -> Settings:
 @pytest.fixture
 def app_factory() -> Callable[..., FastAPI]:
     def _factory(**overrides: Any) -> FastAPI:
-        return create_app(make_settings(**overrides))
+        return build_app(**overrides)
 
     return _factory
 
 
 @pytest.fixture
-def app(settings: Settings) -> FastAPI:
-    return create_app(settings)
+def app() -> FastAPI:
+    return build_app()
 
 
 @pytest.fixture
