@@ -1,0 +1,168 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  IMAGE: api-ingest:ci
+
+jobs:
+  # ------------------------------------------------------------------------------------------------- #
+  quality:
+    name: Lint, type-check & test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+
+      - name: Install Python and dependencies (from uv.lock)
+        run: uv sync --locked --all-extras
+
+      - name: Ruff lint
+        run: uv run ruff check --output-format=github .
+
+      - name: Ruff format
+        run: uv run ruff format --check .
+
+      - name: Mypy (strict)
+        run: uv run mypy
+
+      - name: Tests (coverage gate in pyproject.toml)
+        run: uv run pytest --junitxml=junit.xml --cov-report=xml
+
+      - name: Coverage summary
+        if: always()
+        run: |
+          {
+            echo "### Coverage"
+            uv run coverage report --format=markdown
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-reports
+          path: |
+            junit.xml
+            coverage.xml
+          retention-days: 14
+
+  # ------------------------------------------------------------------------------------------------- #
+  container:
+    name: Build, smoke-test & scan image
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Lint Dockerfile
+        run: docker run --rm -i hadolint/hadolint < Dockerfile
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          push: false
+          tags: ${{ env.IMAGE }}
+          build-args: |
+            VERSION=${{ github.sha }}
+            REVISION=${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Run container with production hardening
+        run: |
+          docker run -d --name api -p 8000:8000 \
+            --read-only --tmpfs /tmp \
+            --cap-drop ALL --security-opt no-new-privileges \
+            -e APP_ENABLED_PLUGINS=open_meteo,hacker_news \
+            "$IMAGE"
+
+      - name: Wait for readiness
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:8000/readyz; then echo; exit 0; fi
+            sleep 1
+          done
+          echo "service did not become ready"; docker logs api; exit 1
+
+      - name: Smoke test
+        run: |
+          set -euo pipefail
+          curl -fsS http://localhost:8000/healthz
+          plugins=$(curl -fsS http://localhost:8000/v1/plugins | jq -r '[.[].name] | sort | join(",")')
+          echo "plugins: $plugins"
+          test "$plugins" = "hacker_news,open_meteo"
+          curl -fsS http://localhost:8000/openapi.json | jq -e '.paths["/v1/plugins/open_meteo/modules/current"]' > /dev/null
+          curl -fsS http://localhost:8000/metrics | grep -q '^api_ingest_http_requests_total'
+          # Validation errors must come back as problem+json, not crash the app.
+          status=$(curl -s -o /dev/null -w '%{http_code}' 'http://localhost:8000/v1/plugins/open_meteo/modules/current')
+          test "$status" = "422"
+          # Runs as the unprivileged user baked into the image.
+          test "$(docker exec api id -u)" = "10001"
+
+      - name: Container logs
+        if: always()
+        run: docker logs api || true
+
+      - name: Vulnerability scan (fail on fixable critical CVEs)
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:latest \
+            image --exit-code 1 --severity CRITICAL --ignore-unfixed --no-progress "$IMAGE"
+
+  # ------------------------------------------------------------------------------------------------- #
+  helm:
+    name: Lint & validate Helm chart
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: azure/setup-helm@v4
+
+      - name: Helm lint
+        run: helm lint charts/api-ingest --strict
+
+      - name: Render and validate against Kubernetes schemas
+        run: |
+          set -euo pipefail
+          validate() {
+            docker run --rm -i ghcr.io/yannh/kubeconform:latest \
+              -strict -summary -ignore-missing-schemas -
+          }
+          echo "--- defaults"
+          helm template api-ingest charts/api-ingest | validate
+          echo "--- every optional feature enabled"
+          helm template api-ingest charts/api-ingest \
+            --set ingress.enabled=true \
+            --set redis.enabled=true \
+            --set podMonitoring.enabled=true \
+            --set autoscaling.enabled=false \
+            --set 'envFromSecrets[0]=api-ingest-secrets' \
+            --set 'serviceAccount.annotations.iam\.gke\.io/gcp-service-account=sa@p.iam.gserviceaccount.com' \
+            | tee rendered.yaml | validate
+
+      - name: Check hardening is rendered
+        run: |
+          set -euo pipefail
+          grep -q 'readOnlyRootFilesystem: true' rendered.yaml
+          grep -q 'runAsNonRoot: true' rendered.yaml
+          grep -q 'APP_CACHE_BACKEND: "redis"' rendered.yaml
+          grep -q 'kind: PodMonitoring' rendered.yaml
