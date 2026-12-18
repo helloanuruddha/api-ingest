@@ -16,7 +16,7 @@ from fastapi import FastAPI
 from api_ingest import __version__
 from api_ingest.api.middleware import RequestContextMiddleware
 from api_ingest.api.problems import register_exception_handlers
-from api_ingest.api.routes import health
+from api_ingest.api.routes import health, metrics, plugins
 from api_ingest.core.config import Settings, get_settings
 from api_ingest.core.logging import configure_logging
 from api_ingest.framework.cache import build_cache
@@ -84,6 +84,8 @@ def create_app(
     register_exception_handlers(app)
     app.add_middleware(RequestContextMiddleware)
     app.include_router(health.router)
+    app.include_router(metrics.router)
+    app.include_router(plugins.build_router(registry, settings))
 
     @app.get("/", include_in_schema=False)
     async def root() -> dict[str, str | None]:

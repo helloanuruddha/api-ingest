@@ -26,6 +26,7 @@ import httpx
 from pydantic import TypeAdapter, ValidationError
 
 from api_ingest import __version__
+from api_ingest.core import metrics
 from api_ingest.core.errors import (
     UpstreamAuthError,
     UpstreamBadResponseError,
@@ -143,6 +144,7 @@ class ApiClient:
                 raise error
             delay = self._backoff(attempt) if delay is None else delay
             attempt += 1
+            metrics.UPSTREAM_RETRIES.labels(self.name, error.code).inc()
             logger.warning(
                 "retrying upstream request",
                 extra={
@@ -160,7 +162,18 @@ class ApiClient:
             if self._rate_limiter:
                 await self._rate_limiter.acquire()
             started = time.perf_counter()
-            response = await self._client.request(method, path, params=params)
+            try:
+                response = await self._client.request(method, path, params=params)
+            except httpx.TimeoutException:
+                metrics.UPSTREAM_REQUESTS.labels(self.name, "timeout").inc()
+                raise
+            except httpx.TransportError:
+                metrics.UPSTREAM_REQUESTS.labels(self.name, "connection_error").inc()
+                raise
+            finally:
+                elapsed = time.perf_counter() - started
+                metrics.UPSTREAM_LATENCY.labels(self.name).observe(elapsed)
+        metrics.UPSTREAM_REQUESTS.labels(self.name, str(response.status_code)).inc()
         logger.debug(
             "upstream request",
             extra={
@@ -168,7 +181,7 @@ class ApiClient:
                 "http_method": method,
                 "path": path,
                 "status": response.status_code,
-                "duration_ms": round((time.perf_counter() - started) * 1000, 2),
+                "duration_ms": round(elapsed * 1000, 2),
             },
         )
         return response

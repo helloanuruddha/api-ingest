@@ -18,6 +18,7 @@ from typing import Any
 
 from pydantic import BaseModel, ValidationError
 
+from api_ingest.core import metrics
 from api_ingest.core.context import module_var, plugin_var
 from api_ingest.framework.cache import Cache
 from api_ingest.framework.concurrency import SingleFlight
@@ -47,6 +48,7 @@ class ModuleExecutor:
         started = time.perf_counter()
         module = plugin.get_module(module_name)
         plugin_token, module_token = plugin_var.set(plugin.name), module_var.set(module.name)
+        outcome = "error"
         try:
             params = module.parse_params(raw_params)
             key = self.cache_key(plugin, module, params)
@@ -69,12 +71,15 @@ class ModuleExecutor:
                 fetched_at=fetched_at,
                 duration_ms=round((time.perf_counter() - started) * 1000, 2),
             )
+            outcome = "cache_hit" if hit else "fetched"
             logger.info(
                 "module executed",
                 extra={"cache_hit": hit, "duration_ms": execution.duration_ms},
             )
             return execution
         finally:
+            metrics.MODULE_EXECUTIONS.labels(plugin.name, module.name, outcome).inc()
+            metrics.MODULE_LATENCY.labels(plugin.name, module.name).observe(time.perf_counter() - started)
             module_var.reset(module_token)
             plugin_var.reset(plugin_token)
 
