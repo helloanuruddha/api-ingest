@@ -136,6 +136,8 @@ jobs:
       - uses: actions/checkout@v5
 
       - uses: azure/setup-helm@v4
+        with:
+          version: v4.3.3  # keep CI and release on the same Helm
 
       - name: Helm lint
         run: helm lint charts/api-ingest --strict
@@ -149,6 +151,8 @@ jobs:
           }
           echo "--- defaults"
           helm template api-ingest charts/api-ingest | validate
+          echo "--- production values (deploy/values-gke.yaml)"
+          helm template api-ingest charts/api-ingest -f deploy/values-gke.yaml | validate
           echo "--- every optional feature enabled"
           helm template api-ingest charts/api-ingest \
             --set ingress.enabled=true \

@@ -1,0 +1,27 @@
+# Production overrides for GKE Autopilot. Used by .github/workflows/release.yml.
+# The image repository and tag are set by the pipeline, never here.
+
+config:
+  APP_ENVIRONMENT: prod
+  APP_ENABLED_PLUGINS: open_meteo,hacker_news
+
+# Shared cache across replicas, so a hit on one pod is a hit on every pod.
+redis:
+  enabled: true
+
+# Autopilot clusters have Google Cloud Managed Service for Prometheus enabled by default.
+podMonitoring:
+  enabled: true
+
+# Public HTTP(S) load balancer. Only /v1, /docs, /openapi.json and /healthz are routed; /metrics stays internal.
+ingress:
+  enabled: true
+  annotations:
+    kubernetes.io/ingress.class: gce
+    # Optional, after reserving a global static IP (see docs/deployment-gke.md):
+    # kubernetes.io/ingress.global-static-ip-name: api-ingest-ip
+
+# Uncomment after `kubectl -n api-ingest create secret generic api-ingest-secrets --from-literal=APP_API_KEYS=...`
+# to require an X-API-Key on /v1.
+# envFromSecrets:
+#   - api-ingest-secrets
