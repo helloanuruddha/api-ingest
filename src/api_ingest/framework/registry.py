@@ -55,6 +55,10 @@ class PluginRegistry:
         self._plugins[plugin_cls.name] = plugin_cls
         return plugin_cls
 
+    def unregister(self, name: str) -> None:
+        """Forget a plugin class (mainly for tests). Unknown names are ignored."""
+        self._plugins.pop(name, None)
+
     def get(self, name: str) -> type[Plugin]:
         try:
             return self._plugins[name]

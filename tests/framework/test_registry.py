@@ -32,6 +32,14 @@ def test_register_and_lookup() -> None:
     assert len(registry) == 1
 
 
+def test_unregister() -> None:
+    registry = PluginRegistry()
+    registry.register(EchoPlugin)
+    registry.unregister("echo")
+    registry.unregister("never-registered")
+    assert len(registry) == 0
+
+
 def test_registering_same_class_twice_is_idempotent() -> None:
     registry = PluginRegistry()
     registry.register(EchoPlugin)
