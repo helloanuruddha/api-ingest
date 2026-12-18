@@ -1,0 +1,143 @@
+# Default values for api-ingest. Override per environment with -f values-<env>.yaml or --set.
+
+replicaCount: 2  # ignored when autoscaling.enabled
+
+image:
+  repository: us-central1-docker.pkg.dev/PROJECT_ID/api-ingest/api-ingest  # set by the CD pipeline
+  tag: ""          # defaults to the chart appVersion; CD sets the immutable git SHA
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+# --- Application configuration (non-secret) → ConfigMap → env ----------------------------------------- #
+config:
+  APP_ENVIRONMENT: prod
+  APP_LOG_LEVEL: INFO
+  APP_LOG_FORMAT: json
+  APP_DOCS_ENABLED: "true"
+  # Enable plugins explicitly in production, so new code is never served by accident.
+  APP_ENABLED_PLUGINS: open_meteo,hacker_news
+  APP_CACHE_DEFAULT_TTL_SECONDS: "300"
+  APP_HTTP_TIMEOUT_SECONDS: "10"
+  APP_HTTP_MAX_RETRIES: "3"
+
+# --- Secrets ------------------------------------------------------------------------------------------ #
+# Names of existing Kubernetes Secrets whose keys become env vars (envFrom). Create them out of band,
+# e.g. `kubectl create secret generic api-ingest-secrets --from-literal=APP_API_KEYS=...`.
+# Keeping secrets out of the chart means they never end up in values files or Helm release history.
+envFromSecrets: []
+#  - api-ingest-secrets
+
+# --- Workload ----------------------------------------------------------------------------------------- #
+serviceAccount:
+  create: true
+  name: ""
+  # For Workload Identity, e.g. iam.gke.io/gcp-service-account: api-ingest@PROJECT_ID.iam.gserviceaccount.com
+  annotations: {}
+  automountServiceAccountToken: false  # the app never talks to the Kubernetes API
+
+podAnnotations: {}
+podLabels: {}
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 10001
+  runAsGroup: 10001
+  fsGroup: 10001
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: [ALL]
+
+containerPort: 8000
+
+# One uvicorn process per pod, so scale out with replicas. Requests suit GKE Autopilot's minimums.
+resources:
+  requests:
+    cpu: 250m
+    memory: 256Mi
+  limits:
+    memory: 512Mi
+
+livenessProbe:
+  httpGet: { path: /healthz, port: http }
+  periodSeconds: 15
+  timeoutSeconds: 3
+  failureThreshold: 3
+readinessProbe:
+  httpGet: { path: /readyz, port: http }
+  periodSeconds: 10
+  timeoutSeconds: 3
+  failureThreshold: 3
+startupProbe:
+  httpGet: { path: /healthz, port: http }
+  periodSeconds: 2
+  failureThreshold: 30
+
+# Graceful shutdown: preStop gives the load balancer time to stop sending traffic, then uvicorn drains
+# in-flight requests (20s, see __main__.py). The sum must stay below terminationGracePeriodSeconds.
+# Uses the native preStop `sleep` action (Kubernetes >= 1.30), so the image needs no shell or sleep binary.
+preStopSleepSeconds: 5
+terminationGracePeriodSeconds: 30
+
+service:
+  type: ClusterIP
+  port: 80
+  annotations: {}
+  # e.g. cloud.google.com/neg: '{"ingress": true}' (GKE enables NEGs by default on VPC-native clusters)
+
+ingress:
+  enabled: false
+  className: ""  # GKE: leave empty and set the kubernetes.io/ingress.class annotation, or use "gce"
+  annotations: {}
+  #  kubernetes.io/ingress.global-static-ip-name: api-ingest-ip
+  #  networking.gke.io/managed-certificates: api-ingest-cert
+  hosts:
+    - host: ""  # empty = any host
+      # /metrics is deliberately not exposed publicly; it is scraped from inside the cluster.
+      paths: [/v1, /docs, /openapi.json, /healthz]
+  tls: []
+
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 6
+  targetCPUUtilizationPercentage: 70
+
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1
+
+# Spread replicas across zones (and nodes), so one zone outage doesn't take the service down.
+topologySpread:
+  enabled: true
+  maxSkew: 1
+
+nodeSelector: {}
+tolerations: []
+affinity: {}
+
+# --- Optional: shared Redis cache --------------------------------------------------------------------- #
+# A single, non-persistent Redis for a shared cache across replicas. Losing it only costs cache hits,
+# because the app fails open. For production-grade Redis, use Memorystore and set
+# APP_CACHE_BACKEND / APP_REDIS_URL through config and envFromSecrets instead.
+redis:
+  enabled: false
+  image:
+    repository: redis
+    tag: 7.4-alpine
+  maxMemory: 64mb
+  resources:
+    requests: { cpu: 50m, memory: 96Mi }
+    limits: { memory: 128Mi }
+
+# --- Optional: Google Cloud Managed Service for Prometheus -------------------------------------------- #
+podMonitoring:
+  enabled: false
+  interval: 30s

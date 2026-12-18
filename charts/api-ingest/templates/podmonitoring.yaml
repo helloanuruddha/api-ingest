@@ -1,0 +1,17 @@
+{{- if .Values.podMonitoring.enabled }}
+# Google Cloud Managed Service for Prometheus: scrape /metrics from every pod.
+apiVersion: monitoring.googleapis.com/v1
+kind: PodMonitoring
+metadata:
+  name: {{ include "api-ingest.fullname" . }}
+  labels:
+    {{- include "api-ingest.labels" . | nindent 4 }}
+spec:
+  selector:
+    matchLabels:
+      {{- include "api-ingest.selectorLabels" . | nindent 6 }}
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: {{ .Values.podMonitoring.interval }}
+{{- end }}

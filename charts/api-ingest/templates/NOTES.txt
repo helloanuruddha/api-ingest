@@ -1,0 +1,16 @@
+api-ingest {{ include "api-ingest.imageTag" . }} is deployed as release "{{ .Release.Name }}" in namespace "{{ .Release.Namespace }}".
+
+Plugins enabled: {{ .Values.config.APP_ENABLED_PLUGINS }}
+
+Try it from your machine:
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "api-ingest.fullname" . }} 8080:{{ .Values.service.port }}
+  curl http://localhost:8080/v1/plugins
+  open http://localhost:8080/docs
+
+Smoke test inside the cluster:
+  helm test {{ .Release.Name }} -n {{ .Release.Namespace }}
+{{- if .Values.ingress.enabled }}
+
+The Ingress may take a few minutes to get an external IP:
+  kubectl -n {{ .Release.Namespace }} get ingress {{ include "api-ingest.fullname" . }}
+{{- end }}

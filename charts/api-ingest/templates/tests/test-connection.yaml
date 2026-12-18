@@ -1,0 +1,39 @@
+# `helm test <release>`: checks the Service routes to a ready pod and that the plugins loaded.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: "{{ include "api-ingest.fullname" . }}-test"
+  labels:
+    {{- include "api-ingest.labels" . | nindent 4 }}
+  annotations:
+    "helm.sh/hook": test
+    "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded
+spec:
+  restartPolicy: Never
+  automountServiceAccountToken: false
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 10001
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+    - name: smoke
+      image: "{{ .Values.image.repository }}:{{ include "api-ingest.imageTag" . }}"
+      command:
+        - python
+        - -c
+        - |
+          import json, urllib.request
+          base = "http://{{ include "api-ingest.fullname" . }}:{{ .Values.service.port }}"
+          urllib.request.urlopen(base + "/readyz", timeout=5)
+          plugins = json.load(urllib.request.urlopen(base + "/v1/plugins", timeout=5))
+          assert plugins, "no plugins loaded"
+          print("ok:", [p["name"] for p in plugins])
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop: [ALL]
+      resources:
+        requests: { cpu: 50m, memory: 64Mi }
+        limits: { memory: 128Mi }
