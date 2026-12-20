@@ -60,7 +60,7 @@ COPY --from=builder /opt/venv /opt/venv
 USER 10001:10001
 EXPOSE 8000
 
-# For plain `docker run`. Kubernetes ignores this and uses the chart's liveness/readiness probes.
+# For plain `docker run`. Orchestrators such as Kubernetes use /healthz and /readyz as probes instead.
 HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
     CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=2)"]
 

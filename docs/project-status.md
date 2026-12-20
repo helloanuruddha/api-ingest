@@ -1,6 +1,6 @@
 # Project status
 
-_Last updated: 2026-12-18_
+_Last updated: 2026-12-20_
 
 This page records what has been built in `api-ingest`, how it was checked, and what is still to do.
 
@@ -12,16 +12,18 @@ This page records what has been built in `api-ingest`, how it was checked, and w
 | Plugin framework         | ✅ Done                                  |
 | Plugins (2 public APIs)  | ✅ Done: Open-Meteo, Hacker News         |
 | Tests                    | ✅ 219 tests, ~99.7% branch coverage     |
-| Docker image             | ✅ Built and tested in CI                |
-| Helm chart               | ✅ Linted and schema-validated in CI     |
-| CI workflow              | ✅ Green on `main`                       |
-| Release (CD) workflow    | ✅ Written, inactive until GCP is set up |
+| Docker image             | ✅ Done (multi-stage, non-root)          |
 | Documentation            | ✅ Done                                  |
-| Deployment to GKE        | ⏳ Not started (next step)               |
+| CI/CD workflows          | ⏳ Planned (removed from current scope)  |
+| Deployment to GKE        | ⏳ Planned (removed from current scope)  |
+
+> **Scope.** This repository currently covers the backend service design only. The CI/CD workflows,
+> Helm chart and GKE deployment were removed to keep the scope focused. They remain in the git
+> history and will be added back later.
 
 ## What was done
 
-The work followed a 13-step plan. Each step is one or two commits on `main`.
+The service was built step by step, one or two commits per step on `main`.
 
 ### 1. Project scaffold
 - Python **3.15** project managed with **uv** (`src/` layout, hatchling, `uv.lock`).
@@ -70,59 +72,28 @@ The work followed a 13-step plan. Each step is one or two commits on `main`.
 
 ### 9. Docker image
 - Multi-stage build with uv. The runtime image runs as a non-root user (uid 10001) and has a `HEALTHCHECK`.
-- Built and tested only in CI (Docker is not installed locally).
+- Works with a read-only root file system.
 
-### 10. Helm chart (`charts/api-ingest/`)
-- Deployment, Service, ServiceAccount, ConfigMap, HPA, PodDisruptionBudget.
-- Hardened security contexts, topology spread and graceful shutdown.
-- Optional: Redis, Google Managed Prometheus (`PodMonitoring`), GCE Ingress.
-- `helm test` connection check.
-
-### 11. CI workflow (`.github/workflows/ci.yml`)
-- **quality:** ruff, mypy, pytest with coverage.
-- **container:** hadolint, image build, run the image hardened (read-only, non-root), smoke-test the endpoints, Trivy scan.
-- **helm:** `helm lint --strict` and kubeconform validation for the default, GKE and all-features values.
-- Dependabot for uv, GitHub Actions and Docker.
-
-### 12. Release / CD workflow (`.github/workflows/release.yml`)
-- Runs on a `v*.*.*` tag or manually.
-- Signs in to Google Cloud with **Workload Identity Federation** (no stored keys).
-- Pushes the image to **Artifact Registry** and deploys to **GKE** with `helm upgrade --install`, with automatic rollback and `helm test`.
-- Production values: `deploy/values-gke.yaml`.
-- Skips itself until the GCP repository variables are set.
-
-### 13. Documentation
-- `README.md`, `docs/architecture.md`, `docs/deployment-gke.md`, `docs/adding-a-plugin.md`, `LICENSE` (MIT).
+### 10. Documentation
+- `README.md`, `docs/architecture.md`, `docs/adding-a-plugin.md`, `LICENSE` (MIT).
 
 ## How it was verified
 
 - **Locally:** 219 tests pass, ~99.7% coverage, ruff and `mypy --strict` clean.
 - **Against the real APIs:** both plugins were called live (weather for several cities, Hacker News feeds and users), including cache hits and 404 cases.
-- **In CI:** all three jobs pass on the latest commit. The container starts healthy, both plugins load, the image runs as non-root, and the Kubernetes manifests are valid.
 
 ## What remains
 
-### 1. Deploy to Google Cloud (GKE)
-Follow [`deployment-gke.md`](deployment-gke.md). In short:
+### 1. CI/CD (planned)
+- [ ] CI workflow: ruff, `mypy --strict`, pytest with the coverage gate, container build and smoke test, image CVE scan.
+- [ ] Release workflow: build and push the image on a version tag, then deploy.
 
-- [ ] Enable the needed Google Cloud APIs.
-- [ ] Create an Artifact Registry repository.
-- [ ] Create a GKE Autopilot cluster.
-- [ ] Create the deployer service account and the Workload Identity Federation pool/provider.
-- [ ] Set the GitHub repository variables: `GCP_PROJECT_ID`, `GCP_REGION`, `GKE_CLUSTER`, `ARTIFACT_REPO`, `WIF_PROVIDER`, `WIF_SERVICE_ACCOUNT`.
-- [ ] Create the `production` environment in GitHub (optionally with required approval).
-- [ ] Push a tag (for example `v0.1.0`) to run the release workflow.
-- [ ] Check the deployment: pods ready, `/readyz`, a plugin request through the load balancer.
-- [ ] Optional: API key secret, static IP, HTTPS.
-- [ ] After the demo, delete the cluster and load balancer to stop billing (commands are in the guide).
+### 2. Deploy to Google Cloud (planned)
+- [ ] Helm chart (Deployment, Service, HPA, PodDisruptionBudget, optional Redis and Ingress).
+- [ ] GKE cluster, Artifact Registry and keyless authentication from CI (Workload Identity Federation).
+- [ ] Production values: `APP_ENABLED_PLUGINS`, Redis cache, API key secret, HTTPS.
 
-> These steps create billable resources, so each one should be run deliberately.
-
-### 2. Repository housekeeping
-- [ ] Review and merge the Dependabot PRs that update GitHub Actions (they also clear the "Node.js 20 is deprecated" warnings).
-
-### 3. Optional improvements (not required)
+### 3. Optional improvements
 - [ ] A third plugin, to show again how little code a new source needs.
-- [ ] HTTPS with a Google-managed certificate on the Ingress.
-- [ ] Tracing with OpenTelemetry (Cloud Trace).
+- [ ] Tracing with OpenTelemetry.
 - [ ] A small dashboard for the Prometheus metrics.

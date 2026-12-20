@@ -4,10 +4,9 @@
 
 ```mermaid
 flowchart LR
-    client([API client]) -->|HTTPS| lb["GKE Ingress<br/>HTTP(S) load balancer"]
-    lb --> mw
+    client([API client]) -->|HTTP| mw
 
-    subgraph pod["api-ingest pod (FastAPI)"]
+    subgraph app["api-ingest service (FastAPI, one process per replica)"]
         direction TB
         mw[RequestContextMiddleware<br/>request ID · access log · metrics · safe 500s]
         mw --> routes[Typed module routes<br/>generated per module]
@@ -22,7 +21,7 @@ flowchart LR
     exec <--> cache[(Redis<br/>shared cache)]
     http1 -->|HTTPS| omapi[(Open-Meteo API)]
     http2 -->|HTTPS| hnapi[(Hacker News API)]
-    prom[Managed Prometheus] -. scrapes /metrics .-> mw
+    prom[Prometheus] -. scrapes /metrics .-> mw
 ```
 
 | Layer | Package | Responsibility |
@@ -109,9 +108,10 @@ fast with 503 and `Retry-After`, instead of holding the caller's connection open
 **Errors follow RFC 9457.** Every error is `application/problem+json` with a stable `code` and the
 `request_id`. Upstream response bodies are logged but never returned, since they can contain anything.
 
-**One process per pod.** Uvicorn runs a single worker, and the HPA scales replicas instead. Probes
-then reflect exactly one process, CPU-based autoscaling sees real load, and Prometheus metrics need
-no multi-process handling.
+**One process per replica.** Uvicorn runs a single worker, and the service scales by adding replicas
+rather than worker processes. Health probes then reflect exactly one process, CPU-based autoscaling
+sees real load, and Prometheus metrics need no multi-process handling. The service is stateless (shared
+state lives in Redis), so replicas can be added or removed freely.
 
 **Plugins are enabled explicitly in production.** Discovery finds every plugin, but
 `APP_ENABLED_PLUGINS` decides what is served, so new code is never exposed by accident. A typo in
@@ -132,5 +132,5 @@ Integration services built around plugins often run into the same problems. This
 | Blocking `time.sleep` inside async code | Non-blocking backoff and rate limiting |
 | A new HTTP client for every request | One pooled client per plugin, closed on shutdown |
 | A health endpoint that dumps configuration | Separate liveness and readiness probes that expose nothing |
-| CI lint and test steps with `continue-on-error` | Blocking quality, container and Helm gates |
-| Credentials in config files | Workload Identity Federation; secrets only as K8s Secret references |
+| Lint and type checks that are optional | `ruff`, `mypy --strict` and a 90% coverage gate |
+| Credentials in code or config files | Secrets only from the environment (`SecretStr`, never defaulted or logged) |

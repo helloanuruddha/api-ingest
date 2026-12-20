@@ -67,8 +67,8 @@ class MyProductSettings(PluginSettings):
 Every plugin also inherits `timeout_seconds`, `max_retries`, `max_concurrency`,
 `rate_limit_per_second` and `cache_ttl_seconds`, so operators can tune each product without a code change.
 
-- **Never give a secret a default value.** In Kubernetes, secrets come from a `Secret` through the Helm
-  chart's `secretEnv` (see the deployment docs).
+- **Never give a secret a default value.** Secrets come from the environment at runtime (for example,
+  a Kubernetes `Secret` or your platform's secret manager), never from code or committed config.
 - Send credentials by overriding `Plugin.http_headers(settings)`. They are attached to every outbound request.
 
 ## 4. Write a module
@@ -155,4 +155,4 @@ my_product = "my_company_plugins.my_product"
 - [ ] No secret has a default value; credentials go through `http_headers`
 - [ ] Cache TTLs match how often the data really changes
 - [ ] Tests use recorded fixtures, cover errors, and keep coverage ≥ 90%
-- [ ] The plugin is added to `APP_ENABLED_PLUGINS` in the Helm values
+- [ ] The plugin is added to `APP_ENABLED_PLUGINS` in each environment's configuration
