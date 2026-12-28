@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1210 920" width="1210" height="920" role="img" aria-labelledby="title desc" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+<title id="title">How api-ingest handles a request</title>
+<desc id="desc">A request passes middleware, an API key check and a typed route, then a cache lookup. A hit returns at once. A miss goes through single-flight to the plugin's fetch step, which calls the third-party API through limits, timeouts and retries. The process step applies business rules, and the result is cached and returned. Failures that cannot be retried return a clear error.</desc>
+<defs><marker id="n" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#334155"/></marker><marker id="g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#15803d"/></marker><marker id="r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#c2410c"/></marker></defs>
+<rect width="1210" height="920" fill="#ffffff"/>
+<text x="20" y="40" font-size="24" fill="#0f172a" font-weight="700" text-anchor="start" >How api-ingest handles a request</text>
+<text x="20" y="64" font-size="14" fill="#475569" font-weight="400" text-anchor="start" >Each band is a package in src/api_ingest</text>
+<rect x="20" y="150" width="1160" height="120" rx="14" fill="#eff6ff"/>
+<text x="40" y="182" font-size="16" fill="#1d4ed8" font-weight="700" text-anchor="start" >HTTP layer</text>
+<text x="40" y="203" font-size="12.5" fill="#1d4ed8" font-weight="400" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">api/</text>
+<rect x="20" y="310" width="1160" height="120" rx="14" fill="#f5f3ff"/>
+<text x="40" y="342" font-size="16" fill="#6d28d9" font-weight="700" text-anchor="start" >Framework</text>
+<text x="40" y="363" font-size="12.5" fill="#6d28d9" font-weight="400" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">framework/</text>
+<text x="40" y="388" font-size="12.5" fill="#475569" font-weight="400" text-anchor="start" >Runs every module the same way:</text>
+<text x="40" y="406" font-size="12.5" fill="#475569" font-weight="400" text-anchor="start" >cache, de-duplicate, run, store</text>
+<rect x="20" y="470" width="1160" height="120" rx="14" fill="#ecfdf5"/>
+<text x="40" y="502" font-size="16" fill="#047857" font-weight="700" text-anchor="start" >Plugins</text>
+<text x="40" y="523" font-size="12.5" fill="#047857" font-weight="400" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">plugins/</text>
+<text x="40" y="548" font-size="12.5" fill="#475569" font-weight="400" text-anchor="start" >The only code you write</text>
+<text x="40" y="566" font-size="12.5" fill="#475569" font-weight="400" text-anchor="start" >for a new data source</text>
+<rect x="20" y="630" width="1160" height="240" rx="14" fill="#fffbeb"/>
+<text x="40" y="662" font-size="16" fill="#b45309" font-weight="700" text-anchor="start" >HTTP client</text>
+<text x="40" y="683" font-size="12.5" fill="#b45309" font-weight="400" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">framework/http.py</text>
+<text x="40" y="708" font-size="12.5" fill="#475569" font-weight="400" text-anchor="start" >One pooled client per plugin,</text>
+<text x="40" y="726" font-size="12.5" fill="#475569" font-weight="400" text-anchor="start" >so a slow provider can&#x27;t use up</text>
+<text x="40" y="744" font-size="12.5" fill="#475569" font-weight="400" text-anchor="start" >another provider&#x27;s limits</text>
+<rect x="220" y="88" width="210" height="38" rx="19" fill="#0f172a"/>
+<text x="325" y="112" font-size="14" fill="#ffffff" font-weight="600" text-anchor="middle" >Client request</text>
+<rect x="950" y="88" width="210" height="38" rx="19" fill="#0f172a"/>
+<text x="1055" y="112" font-size="14" fill="#ffffff" font-weight="600" text-anchor="middle" >Client response</text>
+<rect x="220" y="170" width="210" height="80" rx="10" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.75"/>
+<text x="325.0" y="197" font-size="15" fill="#0f172a" font-weight="650" text-anchor="middle" >Middleware</text>
+<text x="325.0" y="218" font-size="12.5" fill="#475569" font-weight="400" text-anchor="middle" >request ID, access log,</text>
+<text x="325.0" y="236" font-size="12.5" fill="#475569" font-weight="400" text-anchor="middle" >metrics</text>
+<rect x="465" y="170" width="210" height="80" rx="10" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.75"/>
+<text x="570.0" y="197" font-size="15" fill="#0f172a" font-weight="650" text-anchor="middle" >API key check</text>
+<text x="570.0" y="218" font-size="12.5" fill="#475569" font-weight="400" text-anchor="middle" >only if keys are set</text>
+<text x="570.0" y="236" font-size="12.5" fill="#475569" font-weight="400" text-anchor="middle" >401 if wrong</text>
+<rect x="710" y="170" width="210" height="80" rx="10" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.75"/>
+<text x="815.0" y="197" font-size="15" fill="#0f172a" font-weight="650" text-anchor="middle" >Typed route</text>
+<text x="815.0" y="218" font-size="12.5" fill="#475569" font-weight="400" text-anchor="middle" >validates parameters</text>
+<text x="815.0" y="236" font-size="12.5" fill="#475569" font-weight="400" text-anchor="middle" >422 if invalid</text>
+<rect x="950" y="170" width="210" height="80" rx="10" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.75"/>
+<text x="1055.0" y="197" font-size="15" fill="#0f172a" font-weight="650" text-anchor="middle" >Response</text>
+<text x="1055.0" y="218" font-size="12.5" fill="#475569" font-weight="400" text-anchor="middle" >JSON result, or a</text>
+<text x="1055.0" y="236" font-size="12.5" fill="#475569" font-weight="400" text-anchor="middle" >problem+json error</text>
+<rect x="710" y="330" width="210" height="80" rx="10" fill="#ffffff" stroke="#6d28d9" stroke-width="1.75"/>
+<text x="815.0" y="357" font-size="15" fill="#0f172a" font-weight="650" text-anchor="middle" >Cache lookup</text>
+<text x="815.0" y="378" font-size="12.5" fill="#475569" font-weight="400" text-anchor="middle" >in memory or Redis</text>
+<text x="815.0" y="396" font-size="12.5" fill="#475569" font-weight="400" text-anchor="middle" >Redis down = a miss</text>
+<rect x="465" y="330" width="210" height="80" rx="10" fill="#ffffff" stroke="#6d28d9" stroke-width="1.75"/>
+<text x="570.0" y="357" font-size="15" fill="#0f172a" font-weight="650" text-anchor="middle" >Single-flight</text>
+<text x="570.0" y="378" font-size="12.5" fill="#475569" font-weight="400" text-anchor="middle" >identical requests</text>
+<text x="570.0" y="396" font-size="12.5" fill="#475569" font-weight="400" text-anchor="middle" >share one run</text>
+<rect x="950" y="330" width="210" height="80" rx="10" fill="#ffffff" stroke="#6d28d9" stroke-width="1.75"/>
+<text x="1055.0" y="357" font-size="15" fill="#0f172a" font-weight="650" text-anchor="middle" >Store in cache</text>
+<text x="1055.0" y="378" font-size="12.5" fill="#475569" font-weight="400" text-anchor="middle" >for the module&#x27;s TTL</text>
+<text x="1055.0" y="396" font-size="12.5" fill="#475569" font-weight="400" text-anchor="middle" >max 10 s if partial</text>
+<rect x="465" y="490" width="210" height="80" rx="10" fill="#ffffff" stroke="#047857" stroke-width="1.75"/>
+<text x="570.0" y="517" font-size="15" fill="#0f172a" font-weight="650" text-anchor="middle" >fetch()</text>
+<text x="570.0" y="538" font-size="12.5" fill="#475569" font-weight="400" text-anchor="middle" >asks the provider</text>
+<text x="570.0" y="556" font-size="12.5" fill="#475569" font-weight="400" text-anchor="middle" >for data</text>
+<rect x="710" y="490" width="210" height="80" rx="10" fill="#ffffff" stroke="#047857" stroke-width="1.75"/>
+<text x="815.0" y="517" font-size="15" fill="#0f172a" font-weight="650" text-anchor="middle" >process()</text>
+<text x="815.0" y="538" font-size="12.5" fill="#475569" font-weight="400" text-anchor="middle" >business rules only,</text>
+<text x="815.0" y="556" font-size="12.5" fill="#475569" font-weight="400" text-anchor="middle" >no network calls</text>
+<rect x="465" y="650" width="210" height="80" rx="10" fill="#ffffff" stroke="#b45309" stroke-width="1.75"/>
+<text x="570.0" y="677" font-size="15" fill="#0f172a" font-weight="650" text-anchor="middle" >Limits</text>
+<text x="570.0" y="698" font-size="12.5" fill="#475569" font-weight="400" text-anchor="middle" >max parallel calls,</text>
+<text x="570.0" y="716" font-size="12.5" fill="#475569" font-weight="400" text-anchor="middle" >optional calls per second</text>
+<rect x="710" y="650" width="210" height="80" rx="10" fill="#ffffff" stroke="#b45309" stroke-width="1.75"/>
+<text x="815.0" y="677" font-size="15" fill="#0f172a" font-weight="650" text-anchor="middle" >Send request</text>
+<text x="815.0" y="698" font-size="12.5" fill="#475569" font-weight="400" text-anchor="middle" >with a timeout, then</text>
+<text x="815.0" y="716" font-size="12.5" fill="#475569" font-weight="400" text-anchor="middle" >validate the reply</text>
+<rect x="950" y="650" width="210" height="80" rx="10" fill="#f1f5f9" stroke="#334155" stroke-width="1.75"/>
+<text x="1055.0" y="677" font-size="15" fill="#0f172a" font-weight="650" text-anchor="middle" >Third-party API</text>
+<text x="1055.0" y="698" font-size="12.5" fill="#475569" font-weight="400" text-anchor="middle" >Open-Meteo,</text>
+<text x="1055.0" y="716" font-size="12.5" fill="#475569" font-weight="400" text-anchor="middle" >Hacker News</text>
+<rect x="465" y="770" width="210" height="80" rx="10" fill="#ffffff" stroke="#b45309" stroke-width="1.75"/>
+<text x="570.0" y="797" font-size="15" fill="#0f172a" font-weight="650" text-anchor="middle" >Wait, then retry</text>
+<text x="570.0" y="818" font-size="12.5" fill="#475569" font-weight="400" text-anchor="middle" >backoff with jitter, or</text>
+<text x="570.0" y="836" font-size="12.5" fill="#475569" font-weight="400" text-anchor="middle" >the provider&#x27;s Retry-After</text>
+<rect x="950" y="770" width="210" height="80" rx="10" fill="#fff7ed" stroke="#c2410c" stroke-width="1.75"/>
+<text x="1055.0" y="797" font-size="15" fill="#0f172a" font-weight="650" text-anchor="middle" >Stop with a clear error</text>
+<text x="1055.0" y="818" font-size="12.5" fill="#475569" font-weight="400" text-anchor="middle" >502, 503, 504 or 404</text>
+<text x="1055.0" y="836" font-size="12.5" fill="#475569" font-weight="400" text-anchor="middle" ></text>
+<path d="M325 126V167" fill="none" stroke="#334155" stroke-width="2" marker-end="url(#n)"/>
+<path d="M1055 170V129" fill="none" stroke="#334155" stroke-width="2" marker-end="url(#n)"/>
+<path d="M430 210H462" fill="none" stroke="#334155" stroke-width="2" marker-end="url(#n)"/>
+<path d="M675 210H707" fill="none" stroke="#334155" stroke-width="2" marker-end="url(#n)"/>
+<path d="M815 250V327" fill="none" stroke="#334155" stroke-width="2" marker-end="url(#n)"/>
+<path d="M710 370H678" fill="none" stroke="#334155" stroke-width="2" marker-end="url(#n)"/>
+<text x="692" y="360" font-size="12.5" fill="#334155" font-weight="650" text-anchor="middle" >miss</text>
+<path d="M920 370H935V290H1010V253" fill="none" stroke="#15803d" stroke-width="2" marker-end="url(#g)"/>
+<text x="928" y="284" font-size="12.5" fill="#15803d" font-weight="650" text-anchor="end" >hit</text>
+<path d="M1100 330V253" fill="none" stroke="#334155" stroke-width="2" marker-end="url(#n)"/>
+<path d="M570 410V487" fill="none" stroke="#334155" stroke-width="2" marker-end="url(#n)"/>
+<path d="M675 530H707" fill="none" stroke="#334155" stroke-width="2" marker-end="url(#n)"/>
+<path d="M920 530H1055V413" fill="none" stroke="#334155" stroke-width="2" marker-end="url(#n)"/>
+<text x="1065" y="460" font-size="12.5" fill="#334155" font-weight="650" text-anchor="start" >result</text>
+<path d="M520 570V647" fill="none" stroke="#334155" stroke-width="2" marker-end="url(#n)"/>
+<path d="M675 690H707" fill="none" stroke="#334155" stroke-width="2" marker-end="url(#n)"/>
+<path d="M923 690H947" fill="none" stroke="#334155" stroke-width="2" marker-start="url(#n)" marker-end="url(#n)"/>
+<path d="M815 650V610H620V573" fill="none" stroke="#15803d" stroke-width="2" marker-end="url(#g)"/>
+<text x="717" y="602" font-size="12.5" fill="#15803d" font-weight="650" text-anchor="middle" >success: typed data</text>
+<path d="M790 730V810H678" fill="none" stroke="#c2410c" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#r)"/>
+<text x="780" y="752" font-size="12.5" fill="#c2410c" font-weight="650" text-anchor="end" >429, 5xx, timeout</text>
+<path d="M570 770V733" fill="none" stroke="#c2410c" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#r)"/>
+<text x="560" y="756" font-size="12.5" fill="#c2410c" font-weight="650" text-anchor="end" >up to 3 times</text>
+<path d="M840 730V810H947" fill="none" stroke="#c2410c" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#r)"/>
+<text x="850" y="752" font-size="12.5" fill="#c2410c" font-weight="650" text-anchor="start" >out of retries,</text>
+<text x="850" y="768" font-size="12.5" fill="#c2410c" font-weight="650" text-anchor="start" >or not retryable</text>
+<path d="M1160 810H1192V210H1163" fill="none" stroke="#c2410c" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#r)"/>
+<text x="20" y="900" font-size="13" fill="#475569" font-weight="400" text-anchor="start" >Solid: normal path.  Green: cache hit or upstream success.  Dashed orange: failure path.  Retry count is the default and can be configured.</text>
+</svg>

@@ -13,9 +13,6 @@ caches the results, and serves them through a typed, documented HTTP API.
 Two public APIs, **Open-Meteo** (weather) and **Hacker News**, show the workflow end to end. They
 need no API keys, so the whole service runs locally with no setup.
 
-> **Scope.** This repository covers the **backend service design** and its CI pipeline. Continuous
-> delivery and cloud deployment (Kubernetes on Google Cloud) are planned for later; see the [Roadmap](#roadmap).
-
 ---
 
 ## Design goals
@@ -74,32 +71,9 @@ steps in bold:
 validate params → cache lookup → single-flight → **fetch** → **process** → cache store → response envelope
 ```
 
-```mermaid
-sequenceDiagram
-    autonumber
-    participant C as Client
-    participant R as Module route
-    participant E as ModuleExecutor
-    participant K as Cache
-    participant P as Module (plugin)
-    participant U as Third-party API
+![Request workflow: a cache hit returns at once; a miss runs the plugin through single-flight, limits and retries](docs/images/request-workflow.svg)
 
-    C->>R: GET /v1/plugins/open_meteo/modules/current?city=Colombo
-    R->>R: validate query against the module's params model (422 on failure)
-    R->>E: execute(plugin, module, params)
-    E->>K: get(open_meteo:current:v1:<sha256(params)>)
-    alt cache hit
-        K-->>E: cached result
-    else cache miss (identical concurrent requests share one upstream call)
-        E->>P: fetch(params)
-        P->>U: pooled HTTP call with retries, backoff, rate limit
-        U-->>P: payload, validated into upstream models
-        E->>P: process(raw, params): pure business rules
-        E->>K: set(key, result, ttl)
-    end
-    E-->>R: data + meta (cached, fetched_at, duration)
-    R-->>C: 200 envelope + X-Cache: HIT|MISS + X-Request-ID
-```
+For the same flow as a sequence diagram, see [docs/architecture.md](docs/architecture.md#request-lifecycle).
 
 ### Design patterns
 
@@ -281,13 +255,6 @@ Dockerfile        multi-stage, non-root container image
 
 Python 3.15 · FastAPI · Pydantic v2 · httpx (async) · Redis · Prometheus client · uvicorn ·
 pytest + respx · ruff · mypy (strict) · uv · Docker
-
-## Roadmap
-
-- [x] **CI pipeline**: lint, type checks, tests, container build, image vulnerability scan
-- [ ] **CD pipeline**: build and push images, deploy on release tags
-- [ ] **Cloud deployment**: Kubernetes on Google Cloud (GKE), with Helm, autoscaling and managed Prometheus
-- [ ] More plugins, OpenTelemetry tracing, a metrics dashboard
 
 ## License
 
