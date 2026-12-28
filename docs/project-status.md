@@ -2,7 +2,7 @@
 
 _Last updated: 2026-12-20_
 
-This page records what has been built in `api-ingest`, how it was checked, and what is still to do.
+This page records what has been built in `api-ingest` and how it was checked.
 
 ## Summary
 
@@ -15,12 +15,6 @@ This page records what has been built in `api-ingest`, how it was checked, and w
 | Docker image             | ✅ Done (multi-stage, non-root)          |
 | Documentation            | ✅ Done                                  |
 | CI workflow              | ✅ Done (GitHub Actions)                 |
-| Release workflow (CD)    | ⏳ Planned (removed from current scope)  |
-| Deployment to GKE        | ⏳ Planned (removed from current scope)  |
-
-> **Scope.** This repository currently covers the backend service design and CI. The release workflow,
-> Helm chart and GKE deployment were removed to keep the scope focused. They remain in the git
-> history and will be added back later.
 
 ## What was done
 
@@ -82,19 +76,3 @@ The service was built step by step, one or two commits per step on `main`.
 
 - **Locally:** 224 tests pass, ~99.7% coverage, ruff and `mypy --strict` clean.
 - **Against the real APIs:** both plugins were called live (weather for several cities, Hacker News feeds and users), including cache hits and 404 cases.
-
-## What remains
-
-### 1. CI/CD (release planned)
-- [x] CI workflow: ruff, `mypy --strict`, pytest with the coverage gate, container build and smoke test, image CVE scan.
-- [ ] Release workflow: build and push the image on a version tag, then deploy.
-
-### 2. Deploy to Google Cloud (planned)
-- [ ] Helm chart (Deployment, Service, HPA, PodDisruptionBudget, optional Redis and Ingress).
-- [ ] GKE cluster, Artifact Registry and keyless authentication from CI (Workload Identity Federation).
-- [ ] Production values: `APP_ENABLED_PLUGINS`, Redis cache, API key secret, HTTPS.
-
-### 3. Optional improvements
-- [ ] A third plugin, to show again how little code a new source needs.
-- [ ] Tracing with OpenTelemetry.
-- [ ] A small dashboard for the Prometheus metrics.
