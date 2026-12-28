@@ -96,10 +96,13 @@ provider changes its response, callers get a clear `502 upstream_bad_response`, 
 deep in a rule.
 
 **The cache fails open.** The cache is an optimisation. If Redis is down, requests still succeed by
-calling the provider, and `/readyz` reports `degraded`.
+calling the provider. `/readyz` reports `degraded` but still returns `200`: failing readiness would take
+every replica out of service at once, turning a cache outage into a full outage.
 
 **Partial results for fan-out.** Losing 1 of 30 Hacker News items returns 29 with `unavailable: 1`
 rather than an error. Only upstream errors are tolerated; programming errors always propagate.
+Results with failed items are cached for at most 10 s, so gaps don't outlive the failure while the provider
+is still shielded from repeated calls. Items that no longer exist don't count: retrying can't bring them back.
 
 **Retries respect the caller.** 429 and 5xx responses are retried with exponential backoff and full
 jitter, honouring `Retry-After`. If the provider asks for a wait longer than 30 s, the service fails

@@ -53,6 +53,9 @@ class TopStoriesModule(Module[TopStoriesParams, FeedSnapshot, TopStories]):
         batch = await self.plugin.api.get_items(ids)
         return FeedSnapshot(ranked_ids=ids, batch=batch, now=self.plugin.clock())
 
+    def is_partial(self, raw: FeedSnapshot) -> bool:
+        return raw.batch.failed > 0
+
     def process(self, raw: FeedSnapshot, params: TopStoriesParams) -> TopStories:
         rank_of = {item_id: position for position, item_id in enumerate(raw.ranked_ids, start=1)}
         stories = [
@@ -89,6 +92,9 @@ class UserActivityModule(Module[UserActivityParams, UserSnapshot, UserActivity])
             raise UserNotFoundError(f"Hacker News has no user '{params.username}'.", username=params.username)
         batch = await self.plugin.api.get_items(user.submitted[: params.limit])
         return UserSnapshot(user=user, batch=batch, now=self.plugin.clock())
+
+    def is_partial(self, raw: UserSnapshot) -> bool:
+        return raw.batch.failed > 0
 
     def process(self, raw: UserSnapshot, params: UserActivityParams) -> UserActivity:
         stories = [rules.to_story(item, raw.now) for item in raw.batch.items if rules.is_listable(item)]

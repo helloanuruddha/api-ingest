@@ -20,6 +20,7 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from collections.abc import Iterator, Mapping
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, ClassVar, final
 
 from pydantic import BaseModel, Field, ValidationError
@@ -47,6 +48,13 @@ class PluginSettings(BaseSettings):
     max_concurrency: int = Field(default=10, ge=1, le=200)
     rate_limit_per_second: float | None = Field(default=None, gt=0)
     cache_ttl_seconds: int | None = Field(default=None, ge=0, description="Overrides module defaults.")
+
+
+@dataclass(frozen=True, slots=True)
+class ModuleOutput[ResultT: BaseModel]:
+    data: ResultT
+    partial: bool
+    """Some upstream data failed to load, so the framework caches this result only briefly."""
 
 
 class Module[ParamsT: BaseModel, RawT, ResultT: BaseModel](ABC):
@@ -85,9 +93,13 @@ class Module[ParamsT: BaseModel, RawT, ResultT: BaseModel](ABC):
             raise InvalidParametersError(f"Invalid parameters for module '{self.name}'.", errors=errors) from exc
 
     @final
-    async def run(self, params: ParamsT) -> ResultT:
+    async def run(self, params: ParamsT) -> ModuleOutput[ResultT]:
         raw = await self.fetch(params)
-        return self.process(raw, params)
+        return ModuleOutput(data=self.process(raw, params), partial=self.is_partial(raw))
+
+    def is_partial(self, raw: RawT) -> bool:
+        """Whether a temporary upstream failure left gaps in ``raw``. Override in modules that tolerate them."""
+        return False
 
     @abstractmethod
     async def fetch(self, params: ParamsT) -> RawT:

@@ -11,13 +11,14 @@ This page records what has been built in `api-ingest`, how it was checked, and w
 | Core service (FastAPI)   | ✅ Done                                  |
 | Plugin framework         | ✅ Done                                  |
 | Plugins (2 public APIs)  | ✅ Done: Open-Meteo, Hacker News         |
-| Tests                    | ✅ 219 tests, ~99.7% branch coverage     |
+| Tests                    | ✅ 224 tests, ~99.7% branch coverage     |
 | Docker image             | ✅ Done (multi-stage, non-root)          |
 | Documentation            | ✅ Done                                  |
-| CI/CD workflows          | ⏳ Planned (removed from current scope)  |
+| CI workflow              | ✅ Done (GitHub Actions)                 |
+| Release workflow (CD)    | ⏳ Planned (removed from current scope)  |
 | Deployment to GKE        | ⏳ Planned (removed from current scope)  |
 
-> **Scope.** This repository currently covers the backend service design only. The CI/CD workflows,
+> **Scope.** This repository currently covers the backend service design and CI. The release workflow,
 > Helm chart and GKE deployment were removed to keep the scope focused. They remain in the git
 > history and will be added back later.
 
@@ -79,13 +80,13 @@ The service was built step by step, one or two commits per step on `main`.
 
 ## How it was verified
 
-- **Locally:** 219 tests pass, ~99.7% coverage, ruff and `mypy --strict` clean.
+- **Locally:** 224 tests pass, ~99.7% coverage, ruff and `mypy --strict` clean.
 - **Against the real APIs:** both plugins were called live (weather for several cities, Hacker News feeds and users), including cache hits and 404 cases.
 
 ## What remains
 
-### 1. CI/CD (planned)
-- [ ] CI workflow: ruff, `mypy --strict`, pytest with the coverage gate, container build and smoke test, image CVE scan.
+### 1. CI/CD (release planned)
+- [x] CI workflow: ruff, `mypy --strict`, pytest with the coverage gate, container build and smoke test, image CVE scan.
 - [ ] Release workflow: build and push the image on a version tag, then deploy.
 
 ### 2. Deploy to Google Cloud (planned)

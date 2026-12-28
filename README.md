@@ -1,5 +1,6 @@
 # api-ingest
 
+[![CI](https://github.com/helloanuruddha/api-ingest/actions/workflows/ci.yml/badge.svg)](https://github.com/helloanuruddha/api-ingest/actions/workflows/ci.yml)
 ![Python 3.15](https://img.shields.io/badge/python-3.15-blue)
 ![FastAPI](https://img.shields.io/badge/FastAPI-async-009688)
 ![Coverage ≥ 90%](https://img.shields.io/badge/coverage-%E2%89%A590%25-brightgreen)
@@ -12,8 +13,8 @@ caches the results, and serves them through a typed, documented HTTP API.
 Two public APIs, **Open-Meteo** (weather) and **Hacker News**, show the workflow end to end. They
 need no API keys, so the whole service runs locally with no setup.
 
-> **Scope.** This repository covers the **backend service design**. CI/CD pipelines and cloud
-> deployment (Kubernetes on Google Cloud) are planned for later; see the [Roadmap](#roadmap).
+> **Scope.** This repository covers the **backend service design** and its CI pipeline. Continuous
+> delivery and cloud deployment (Kubernetes on Google Cloud) are planned for later; see the [Roadmap](#roadmap).
 
 ---
 
@@ -124,11 +125,12 @@ sequenceDiagram
 - **Cache-stampede protection.** When a popular key expires, only one request calls the upstream;
   the others wait for that result.
 - **Partial results.** If 1 of 30 items fails, the response returns 29 with `unavailable: 1`
-  instead of failing the whole request.
+  instead of failing the whole request. Results with failed items are cached for at most 10 s, so the
+  full result returns soon after the provider recovers.
 - **Fail fast, not hang.** Timeouts on every call. If a provider asks for a wait of more than 30 s
   in `Retry-After`, the service returns `503` with `Retry-After` instead of holding the connection open.
 - **The cache fails open.** If Redis goes down, requests still succeed by calling the provider, and
-  `/readyz` reports `degraded`.
+  `/readyz` reports `degraded` but still returns `200`, so replicas stay in service.
 
 More detail, including trade-offs, is in [docs/architecture.md](docs/architecture.md).
 
@@ -251,7 +253,7 @@ All settings are environment variables and are validated at startup. The default
 ## Quality
 
 ```sh
-uv run pytest                 # 219 tests, ~99.7% branch coverage, 90% gate
+uv run pytest                 # 224 tests, ~99.7% branch coverage, 90% gate
 uv run ruff check .           # lint (including security rules)
 uv run ruff format .          # format
 uv run mypy                   # strict type checking
@@ -282,7 +284,7 @@ pytest + respx · ruff · mypy (strict) · uv · Docker
 
 ## Roadmap
 
-- [ ] **CI pipeline**: lint, type checks, tests, container build, image vulnerability scan
+- [x] **CI pipeline**: lint, type checks, tests, container build, image vulnerability scan
 - [ ] **CD pipeline**: build and push images, deploy on release tags
 - [ ] **Cloud deployment**: Kubernetes on Google Cloud (GKE), with Helm, autoscaling and managed Prometheus
 - [ ] More plugins, OpenTelemetry tracing, a metrics dashboard
