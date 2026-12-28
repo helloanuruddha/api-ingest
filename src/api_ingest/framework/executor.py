@@ -3,7 +3,7 @@
 1. validate request parameters against the module's ``params_model``
 2. serve from cache when fresh
 3. otherwise run the module, with concurrent identical requests collapsed into one upstream call
-4. store the result for the module's TTL
+4. store the result for the module's TTL, or only briefly when it is partial
 """
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ import time
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, Final
 
 from pydantic import BaseModel, ValidationError
 
@@ -25,6 +25,10 @@ from api_ingest.framework.concurrency import SingleFlight
 from api_ingest.framework.plugin import AnyModule, Plugin
 
 logger = logging.getLogger(__name__)
+
+#: Upper limit on the TTL of partial results: long enough to shield a struggling upstream from repeated
+#: calls, short enough that callers get the full result soon after it recovers.
+PARTIAL_RESULT_TTL_SECONDS: Final = 10
 
 
 @dataclass(frozen=True, slots=True)
@@ -84,8 +88,11 @@ class ModuleExecutor:
             plugin_var.reset(plugin_token)
 
     async def _produce(self, module: AnyModule, params: BaseModel, key: str, ttl: int) -> tuple[BaseModel, datetime]:
-        data = await module.run(params)
+        output = await module.run(params)
+        data = output.data
         fetched_at = datetime.now(UTC)
+        if output.partial:
+            ttl = min(ttl, PARTIAL_RESULT_TTL_SECONDS)
         if ttl > 0:
             entry = {"fetched_at": fetched_at.isoformat(), "data": data.model_dump(mode="json")}
             await self._cache.set(key, entry, ttl)

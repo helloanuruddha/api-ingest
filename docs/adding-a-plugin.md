@@ -102,7 +102,8 @@ Rules of thumb:
 - **Pass time in rather than calling `now()` inside rules.** See the Hacker News plugin's injectable
   `clock`; it keeps tests deterministic.
 - **Fan-out:** for many small requests, use `asyncio.gather`. `ApiClient` bounds the concurrency. Decide
-  whether partial results are acceptable; see `HackerNewsApi.get_items`.
+  whether partial results are acceptable; see `HackerNewsApi.get_items`. If they are, override
+  `Module.is_partial` so that results with gaps are cached only briefly.
 - **Bump `cache_version`** when a result model changes shape, so stale cache entries are never served.
 
 ## 5. Choose cache lifetimes

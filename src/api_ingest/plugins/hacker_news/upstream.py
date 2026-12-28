@@ -53,7 +53,12 @@ class User(BaseModel):
 @dataclass(frozen=True, slots=True)
 class ItemBatch:
     items: list[Item]
-    unavailable: int  # requested items that failed to load or no longer exist
+    failed: int  # items that failed to load; a later request may succeed
+    missing: int  # items that no longer exist; retrying won't help
+
+    @property
+    def unavailable(self) -> int:
+        return self.failed + self.missing
 
 
 class HackerNewsApi:
@@ -101,4 +106,4 @@ class HackerNewsApi:
 
         if failures and not items:
             raise failures[0]
-        return ItemBatch(items=items, unavailable=len(failures) + missing)
+        return ItemBatch(items=items, failed=len(failures), missing=missing)

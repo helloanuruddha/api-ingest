@@ -56,7 +56,8 @@ def create_app(
             await plugins.start()
             app.state.plugins = plugins
             app.state.executor = ModuleExecutor(cache, settings.cache_default_ttl_seconds)
-            app.state.readiness_checks = {"plugins": plugins.is_ready, "cache": cache.ping}
+            app.state.readiness_checks = {"plugins": plugins.is_ready}
+            app.state.optional_checks = {"cache": cache.ping}  # fails open, so it never blocks readiness
             app.state.ready = True
             logger.info(
                 "service started",

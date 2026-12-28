@@ -10,6 +10,8 @@ import httpx
 import pytest
 import respx
 
+from api_ingest.framework.cache import MemoryCache
+from api_ingest.framework.executor import PARTIAL_RESULT_TTL_SECONDS
 from api_ingest.plugins.hacker_news import HackerNewsPlugin, HackerNewsSettings
 from api_ingest.plugins.hacker_news import plugin as plugin_module
 from tests.plugins.conftest import load_fixture, serve_plugin
@@ -121,6 +123,43 @@ async def test_partial_failures_are_reported_not_fatal(
     data = (await client.get(TOP)).json()["data"]
     assert data["unavailable"] == 2
     assert [s["rank"] for s in data["stories"]] == [4]
+
+
+@pytest.mark.parametrize(
+    ("path", "params", "item_id", "full_ttl"),
+    [
+        (TOP, {}, RECORDED["topstories"][0], 120),
+        (USER, {"username": "pg", "limit": 4}, RECORDED["user"]["submitted"][0], 600),
+    ],
+)
+@pytest.mark.parametrize("state", ["FAIL", None])
+async def test_only_failed_items_shorten_the_cache_ttl(
+    client: httpx.AsyncClient,
+    api: respx.MockRouter,
+    items: dict[int, Any],
+    monkeypatch: pytest.MonkeyPatch,
+    path: str,
+    params: dict[str, Any],
+    item_id: int,
+    full_ttl: int,
+    state: str | None,
+) -> None:
+    ttls: dict[str, int] = {}
+    original_set = MemoryCache.set
+
+    async def recording_set(self: MemoryCache, key: str, value: Any, ttl_seconds: int) -> None:
+        ttls[key] = ttl_seconds
+        await original_set(self, key, value, ttl_seconds)
+
+    monkeypatch.setattr(MemoryCache, "set", recording_set)
+    items[item_id] = state
+    response = await client.get(path, params=params)
+    assert response.json()["data"]["unavailable"] == 1
+
+    # A failed item may load next time; a vanished one never will, so that result is as good as it gets.
+    module = path.rsplit("/", 1)[-1]
+    [ttl] = [ttl for key, ttl in ttls.items() if key.startswith(f"hacker_news:{module}:")]
+    assert ttl == (PARTIAL_RESULT_TTL_SECONDS if state == "FAIL" else full_ttl)
 
 
 async def test_all_items_failing_is_an_upstream_error(

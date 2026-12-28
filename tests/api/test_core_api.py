@@ -60,21 +60,32 @@ async def test_readiness_before_startup(app: FastAPI) -> None:
     assert response.json() == {"status": "starting"}
 
 
-async def test_readiness_reports_failed_checks(app: FastAPI) -> None:
+@pytest.mark.parametrize(
+    ("failing", "status_code", "status"),
+    [
+        ("cache", 200, "degraded"),  # the cache fails open: keep receiving traffic
+        ("plugins", 503, "not_ready"),
+    ],
+)
+async def test_readiness_when_a_check_fails(app: FastAPI, failing: str, status_code: int, status: str) -> None:
     async def ok() -> bool:
         return True
 
     async def broken() -> bool:
-        raise ConnectionError("cache down")
+        raise ConnectionError("down")
 
     async with LifespanManager(app) as manager:
-        app.state.readiness_checks = {"plugins": ok, "cache": broken}
+        # Replace the checks the app registered itself, so this also covers which ones are optional.
+        for checks in (app.state.readiness_checks, app.state.optional_checks):
+            for name in checks:
+                checks[name] = broken if name == failing else ok
         transport = httpx.ASGITransport(app=manager.app)
         async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
             response = await client.get("/readyz")
 
-    assert response.status_code == 503
-    assert response.json() == {"status": "degraded", "checks": {"plugins": "ok", "cache": "fail"}}
+    assert response.status_code == status_code
+    expected = {name: "fail" if name == failing else "ok" for name in ("plugins", "cache")}
+    assert response.json() == {"status": status, "checks": expected}
 
 
 async def test_request_id_is_generated(client: httpx.AsyncClient) -> None:
